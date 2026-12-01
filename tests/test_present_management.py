@@ -259,3 +259,266 @@ def test_present_infra_002_1_s1_concurrent_read_write_get_family_presents():
     assert len(set(final_presents)) == len(
         final_presents
     ), f"No duplicates allowed: {final_presents}"
+
+
+# Story ID: PRESENT-STORY-003
+# Scenario ID: PRESENT-STORY-003-S1
+# Story ID: PRESENT-BE-003.1
+# Scenario ID: PRESENT-BE-003.1-S1
+
+
+def test_present_be_003_1_s1_given_family_with_presents_when_cancel_then_all():
+    # GIVEN: The system has received presents for family F001
+    from src.present_management import (
+        cancelled_families,
+        family_groups,
+        presents,
+        receive_present,
+    )
+
+    presents.clear()
+    family_groups.clear()
+    cancelled_families.clear()
+
+    receive_present(present_id="P001", family_id="F001")
+    receive_present(present_id="P002", family_id="F001")
+
+    # AND: Both presents have status "available"
+    assert presents["P001"]["status"] == "available"
+    assert presents["P002"]["status"] == "available"
+
+    # AND: cancelled_families is empty
+    assert len(cancelled_families) == 0
+
+    # WHEN: cancel_family_presents(family_id="F001") is called
+    from src.present_management import cancel_family_presents
+
+    cancel_family_presents(family_id="F001")
+
+    # THEN: Family "F001" is added to cancelled_families
+    assert "F001" in cancelled_families
+
+    # AND: Present "P001" status changes to "cancelled"
+    assert presents["P001"]["status"] == "cancelled"
+
+    # AND: Present "P002" status changes to "cancelled"
+    assert presents["P002"]["status"] == "cancelled"
+
+    # AND: Present "P001" is removed from family_groups["F001"]
+    assert "P001" not in family_groups["F001"]
+
+    # AND: Present "P002" is removed from family_groups["F001"]
+    assert "P002" not in family_groups["F001"]
+
+    # AND: get_available_presents() returns an empty dictionary
+    from src.present_management import get_available_presents
+
+    available = get_available_presents()
+    assert len(available) == 0
+
+
+# Story ID: PRESENT-STORY-003
+# Scenario ID: PRESENT-STORY-003-S2
+# Story ID: PRESENT-BE-003.1
+# Scenario ID: PRESENT-BE-003.1-S2
+
+
+def test_present_be_003_1_s2_given_no_presents_when_cancel_then_only_family_cancelled():
+    # GIVEN: cancelled_families is empty
+    from src.present_management import cancelled_families, presents
+
+    presents.clear()
+    cancelled_families.clear()
+
+    # AND: No presents exist for family F999
+    assert "F999" not in presents
+
+    # WHEN: cancel_family_presents(family_id="F999") is called
+    from src.present_management import cancel_family_presents
+
+    cancel_family_presents(family_id="F999")
+
+    # THEN: Family "F999" is added to cancelled_families
+    assert "F999" in cancelled_families
+
+    # AND: No presents are modified
+    assert len(presents) == 0
+
+
+# Story ID: PRESENT-BE-003.1
+# Scenario ID: PRESENT-BE-003.1-S3
+
+
+def test_present_be_003_1_s3_cancelled_excluded_from_available_presents():
+    # GIVEN: Present "P001" for family F001 has status "cancelled"
+    from src.present_management import (
+        cancelled_families,
+        family_groups,
+        presents,
+        receive_present,
+    )
+
+    presents.clear()
+    family_groups.clear()
+    cancelled_families.clear()
+
+    receive_present(present_id="P001", family_id="F001")
+    receive_present(present_id="P002", family_id="F002")
+
+    # AND: Family F001 is cancelled
+    cancelled_families.add("F001")
+    presents["P001"]["status"] = "cancelled"
+
+    # AND: Family F002 is NOT cancelled, P002 is available
+    assert presents["P002"]["status"] == "available"
+
+    # WHEN: get_available_presents() is called
+    from src.present_management import get_available_presents
+
+    available = get_available_presents()
+
+    # THEN: Only present "P002" is returned (status "available")
+    assert "P002" in available
+    assert available["P002"]["status"] == "available"
+
+    # AND: Present "P001" is excluded from the result
+    assert "P001" not in available
+
+
+# Story ID: PRESENT-BE-003.1
+# Scenario ID: PRESENT-BE-003.1-S4
+
+
+def test_present_be_003_1_s4_concurrent_cancel_and_arrival():
+    # GIVEN: cancelled_families and presents dictionary are initialized
+    from src.present_management import (
+        cancelled_families,
+        family_groups,
+        presents,
+    )
+
+    presents.clear()
+    family_groups.clear()
+    cancelled_families.clear()
+
+    # Track exceptions
+    exceptions = []
+
+    # Worker function: cancel family presents
+    def cancel_worker():
+        try:
+            from src.present_management import cancel_family_presents, receive_present
+
+            receive_present(present_id="P001", family_id="F001")
+            receive_present(present_id="P002", family_id="F001")
+            cancel_family_presents(family_id="F001")
+        except Exception as e:
+            exceptions.append(e)
+
+    # Worker function: receive present for another family
+    def arrival_worker():
+        try:
+            from src.present_management import receive_present
+
+            receive_present(present_id="P003", family_id="F002")
+        except Exception as e:
+            exceptions.append(e)
+
+    # Create threads
+    thread_a = threading.Thread(target=cancel_worker, name="Thread-A")
+    thread_b = threading.Thread(target=arrival_worker, name="Thread-B")
+
+    thread_a.start()
+    thread_b.start()
+
+    # Wait for completion
+    thread_a.join(timeout=5.0)
+    thread_b.join(timeout=5.0)
+
+    # THEN: Both threads completed without exceptions
+    assert not thread_a.is_alive(), "Thread-A did not complete"
+    assert not thread_b.is_alive(), "Thread-B did not complete"
+    assert len(exceptions) == 0, f"Exceptions raised: {exceptions}"
+
+    # AND: Family F001 is in cancelled_families
+    from src.present_management import cancelled_families
+
+    assert "F001" in cancelled_families
+
+    # AND: Present P003 is added without conflict
+    assert "P003" in presents
+    assert presents["P003"]["family_id"] == "F002"
+
+
+# Story ID: PRESENT-INFRA-003.1
+# Scenario ID: PRESENT-INFRA-003.1-S1
+
+
+def test_present_infra_003_1_s1_concurrent_cancel_and_arrival_with_verification():
+    # GIVEN: cancelled_families and presents dictionary are initialized
+    from src.present_management import (
+        cancelled_families,
+        family_groups,
+        get_available_presents,
+        presents,
+        receive_present,
+    )
+
+    presents.clear()
+    family_groups.clear()
+    cancelled_families.clear()
+
+    # Track exceptions and verify state
+    exceptions = []
+
+    # Worker function: cancel family presents
+    def cancel_worker():
+        try:
+            import time
+
+            time.sleep(0.001)
+            from src.present_management import cancel_family_presents
+
+            cancel_family_presents(family_id="F001")
+        except Exception as e:
+            exceptions.append(e)
+
+    # Worker function: receive presents for another family
+    def arrival_worker():
+        try:
+            import time
+
+            time.sleep(0.001)
+            receive_present(present_id="P002", family_id="F002")
+            receive_present(present_id="P003", family_id="F002")
+        except Exception as e:
+            exceptions.append(e)
+
+    # Create threads
+    thread_a = threading.Thread(target=cancel_worker, name="Cancel-F001")
+    thread_b = threading.Thread(target=arrival_worker, name="Arrive-F002")
+
+    thread_a.start()
+    thread_b.start()
+
+    # Wait for completion
+    thread_a.join(timeout=5.0)
+    thread_b.join(timeout=5.0)
+
+    # THEN: Both threads completed without exceptions
+    assert not thread_a.is_alive(), "Cancel-F001 did not complete"
+    assert not thread_b.is_alive(), "Arrive-F002 did not complete"
+    assert len(exceptions) == 0, f"Exceptions raised: {exceptions}"
+
+    # AND: Family F001 is in cancelled_families
+    assert "F001" in cancelled_families
+
+    # AND: Family F002 has presents without conflict
+    assert "F002" in family_groups
+    assert len(family_groups["F002"]) == 2
+
+    # AND: get_available_presents() returns only F002 presents (F001 is cancelled)
+    available = get_available_presents()
+    assert "P002" in available
+    assert "P003" in available
+    assert len(available) == 2
