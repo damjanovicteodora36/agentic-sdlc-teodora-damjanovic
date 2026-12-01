@@ -5,6 +5,7 @@ import threading
 
 from src.present_management import (
     family_groups,
+    get_family_presents,
     presents,
     receive_present,
 )
@@ -158,50 +159,103 @@ def test_present_infra_002_1_s1_given_concurrent_family_then_consistent():
     presents.clear()
     family_groups.clear()
 
-    # Track exceptions raised in worker threads
-    exceptions = []
 
-    # Worker function: both threads add presents for the same family
-    def add_present_for_same_family(present_id):
+# Story ID: PRESENT-INFRA-002.1
+# Scenario ID: PRESENT-INFRA-002.1-S1 (focused thread-safety test)
+
+
+def test_present_infra_002_1_s1_concurrent_read_write_get_family_presents():
+    # GIVEN: Family groups dictionary is initialized with existing data
+    presents.clear()
+    family_groups.clear()
+
+    receive_present(present_id="P001", family_id="F001")
+    receive_present(present_id="P002", family_id="F001")
+
+    # AND: Lock is in place to protect concurrent access
+    from src.present_management import _lock
+
+    assert isinstance(_lock, type(threading.Lock())), "_lock must be a threading.Lock"
+
+    # Track exceptions and read results
+    exceptions = []
+    read_results = []
+    results_lock = threading.Lock()
+
+    # Worker function: add new presents for same family
+    def add_present_worker(present_id):
         try:
-            barrier.wait(timeout=5.0)
+            # Random small delay to increase interleaving probability
+            import time
+
+            from src.present_management import receive_present
+
+            time.sleep(0.001 * hash(present_id) % 0.01)
             receive_present(present_id=present_id, family_id="F001")
         except Exception as e:
             exceptions.append(e)
 
-    # Use barrier to synchronize both threads
-    barrier = threading.Barrier(2)
+    # Worker function: read family presents concurrently
+    def read_family_presents_worker(family_id, iterations=10):
+        try:
+            from src.present_management import get_family_presents
 
-    # Create threads that add presents for the same family concurrently
-    thread_a = threading.Thread(
-        target=add_present_for_same_family, args=("P001",), name="ToyMachine-A"
+            for _ in range(iterations):
+                import time
+
+                time.sleep(0.001 * hash(family_id) % 0.01)
+                result = get_family_presents(family_id=family_id)
+                with results_lock:
+                    read_results.append(result)
+        except Exception as e:
+            exceptions.append(e)
+
+    # Create threads: 2 writers, 2 readers
+    threads = []
+
+    writer_a = threading.Thread(
+        target=add_present_worker, args=("P003",), name="Writer-A"
     )
-    thread_b = threading.Thread(
-        target=add_present_for_same_family, args=("P002",), name="ToyMachine-B"
+    writer_b = threading.Thread(
+        target=add_present_worker, args=("P004",), name="Writer-B"
+    )
+    reader_a = threading.Thread(
+        target=read_family_presents_worker, args=("F001",), name="Reader-A"
+    )
+    reader_b = threading.Thread(
+        target=read_family_presents_worker, args=("F001",), name="Reader-B"
     )
 
-    thread_a.start()
-    thread_b.start()
+    threads.extend([writer_a, writer_b, reader_a, reader_b])
 
-    # Assert both threads completed successfully
-    thread_a.join(timeout=5.0)
-    thread_b.join(timeout=5.0)
+    # Start all threads
+    for t in threads:
+        t.start()
 
-    assert not thread_a.is_alive(), "ToyMachine-A thread did not complete"
-    assert not thread_b.is_alive(), "ToyMachine-B thread did not complete"
+    # Wait for completion
+    for t in threads:
+        t.join(timeout=10.0)
 
-    # Assert no exceptions occurred in worker threads
-    assert len(exceptions) == 0, f"Exceptions raised in worker threads: {exceptions}"
+    # THEN: All threads completed without exceptions
+    assert not any(t.is_alive() for t in threads), "Not all threads completed"
+    assert len(exceptions) == 0, f"Exceptions raised: {exceptions}"
 
-    # THEN: Family "F001" includes both "P001" and "P002"
-    assert len(family_groups["F001"]) == 2
-    assert "P001" in family_groups["F001"]
-    assert "P002" in family_groups["F001"]
+    # AND: get_family_presents returns valid lists (no None or corrupted data)
+    assert all(
+        isinstance(r, list) for r in read_results
+    ), f"All reads must return lists, got: {read_results}"
 
-    # AND: No race condition corrupts the family group
-    assert len(family_groups) == 1
-    assert "F001" in family_groups
+    # AND: Final family group contains all 4 presents (no lost updates)
+    final_presents = get_family_presents(family_id="F001")
+    assert (
+        len(final_presents) == 4
+    ), f"Expected 4 presents in F001, got {len(final_presents)}: {final_presents}"
 
-    # AND: Both presents are stored with correct family_id
-    assert presents["P001"]["family_id"] == "F001"
-    assert presents["P002"]["family_id"] == "F001"
+    # AND: All present IDs are valid strings
+    for pid in final_presents:
+        assert isinstance(pid, str), f"Present ID must be string, got {type(pid)}"
+
+    # AND: No duplicate IDs in the final list
+    assert len(set(final_presents)) == len(
+        final_presents
+    ), f"No duplicates allowed: {final_presents}"

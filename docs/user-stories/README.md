@@ -12,7 +12,7 @@
 |---|---|---|---|---|
 | PRESENT-STORY-001 | PRESENT | P0 | Present reception | ✅ Completed and approved |
 | SCHEDULING-STORY-001 | SCHEDULING | P0 | Elf assignment | ✅ Completed and approved |
-| PRESENT-STORY-002 | PRESENT | P0 | Family grouping | ✅ Completed and approved |
+| PRESENT-STORY-002 | PRESENT | P0 | Family grouping | ✅ Completed (implemented and verified) |
 | PRESENT-STORY-003 | PRESENT | P1 | Cancel family presents | Not started |
 | PRESENT-STORY-004 | PRESENT | P0 | Get available presents | Not started |
 | SCHEDULING-STORY-002 | SCHEDULING | P0 | Present holding | Not started |
