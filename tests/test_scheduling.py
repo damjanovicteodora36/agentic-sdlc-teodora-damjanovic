@@ -478,3 +478,34 @@ def test_scheduling_story_001_s3_cross_component_concurrent_operations():
     # Verify final state consistency
     assert len(presents) == 2
     assert presents["P001"]["status"] == "assigned"
+
+
+# Story ID: PRESENT-STORY-004
+# Scenario ID: PRESENT-STORY-004-S2
+# Story ID: PRESENT-BE-004.1
+# Scenario ID: PRESENT-BE-004.1-S2
+
+
+def test_present_be_004_1_s2_given_no_available_presents_when_get_then_empty():
+    # GIVEN: All presents in the inventory have status "assigned"
+    from src.present_management import get_available_presents, presents
+
+    presents.clear()
+
+    presents["P001"] = {
+        "present_id": "P001",
+        "family_id": "F001",
+        "status": "assigned",
+    }
+    presents["P002"] = {
+        "present_id": "P002",
+        "family_id": "F002",
+        "status": "assigned",
+    }
+
+    # WHEN: get_available_presents() is called
+    available = get_available_presents()
+
+    # THEN: An empty dictionary is returned
+    assert len(available) == 0
+    assert available == {}

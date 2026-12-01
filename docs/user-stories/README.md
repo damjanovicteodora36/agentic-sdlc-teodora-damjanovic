@@ -14,7 +14,7 @@
 | SCHEDULING-STORY-001 | SCHEDULING | P0 | Elf assignment | ✅ Completed and approved |
 | PRESENT-STORY-002 | PRESENT | P0 | Family grouping | ✅ Completed (implemented and verified) |
 | PRESENT-STORY-003 | PRESENT | P1 | Cancel family presents | Not started |
-| PRESENT-STORY-004 | PRESENT | P0 | Get available presents | Not started |
+| PRESENT-STORY-004 | PRESENT | P0 | Get available presents | ✅ Completed (implemented and verified) |
 | SCHEDULING-STORY-002 | SCHEDULING | P0 | Present holding | Not started |
 | SCHEDULING-STORY-003 | SCHEDULING | P1 | Held present release | Not started |
 | SCHEDULING-STORY-004 | SCHEDULING | P0 | Elf availability tracking | Not started |
@@ -33,6 +33,7 @@
 ## Domain Files
 
 - `present-002-family-grouping.md` - PRESENT-STORY-002 family grouping story bundle
+- `present-004-get-available-presents.md` - PRESENT-STORY-004 get available presents story bundle
 - `present.md` - PRESENT-STORY-001 present reception story bundle
 - `scheduling.md` - SCHEDULING-STORY-001 elf assignment story bundle
 
@@ -47,7 +48,7 @@
 
 | ID | Status |
 |---|---|
-| PRESENT-STORY-002 | ✅ Completed and approved |
+| PRESENT-STORY-004 | ✅ Completed (implemented and verified) |
 
 ### Completed Story Bundles
 
@@ -56,12 +57,13 @@
 | PRESENT-STORY-001 | ✅ Completed and approved |
 | SCHEDULING-STORY-001 | ✅ Completed and approved |
 | PRESENT-STORY-002 | ✅ Completed and approved |
+| PRESENT-STORY-004 | ✅ Completed (implemented and verified) |
 
 ### Next Story (In Progress)
 
 | ID | Priority |
 |---|---|
-| PRESENT-STORY-002 | P0 |
+| SCHEDULING-STORY-002 | P0 |
 
 ### Remaining Stories
 
