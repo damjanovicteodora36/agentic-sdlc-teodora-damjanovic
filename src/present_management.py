@@ -29,3 +29,11 @@ def get_available_presents() -> dict:
         for present_id, present_data in presents.items()
         if present_data["status"] == "available"
     }
+
+
+def get_family_presents(family_id: str) -> list:
+    """Return a list of present IDs for a given family.
+
+    Returns an empty list if the family has no presents.
+    """
+    return list(family_groups.get(family_id, []))
