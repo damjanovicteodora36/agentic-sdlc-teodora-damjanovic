@@ -15,8 +15,8 @@
 | PRESENT-STORY-002 | PRESENT | P0 | Family grouping | ✅ Completed (implemented and verified) |
 | PRESENT-STORY-003 | PRESENT | P1 | Cancel family presents | ✅ Completed (implemented and verified) |
 | PRESENT-STORY-004 | PRESENT | P0 | Get available presents | ✅ Completed (implemented and verified) |
-| SCHEDULING-STORY-002 | SCHEDULING | P0 | Present holding | Not started |
-| SCHEDULING-STORY-003 | SCHEDULING | P1 | Held present release | Not started |
+| SCHEDULING-STORY-002 | SCHEDULING | P0 | Present holding | ✅ Completed (implemented and verified) |
+| SCHEDULING-STORY-003 | SCHEDULING | P1 | Held present release | ✅ Completed (implemented and verified) |
 | SCHEDULING-STORY-004 | SCHEDULING | P0 | Elf availability tracking | ✅ Completed (implemented and verified) |
 | LOADING-STORY-001 | LOADING | P0 | Present loading | Not started |
 | LOADING-STORY-002 | LOADING | P0 | Elf completion notification | Not started |
@@ -36,6 +36,8 @@
 - `present-003-cancel-family.md` - PRESENT-STORY-003 cancel family presents story bundle
 - `present-004-get-available-presents.md` - PRESENT-STORY-004 get available presents story bundle
 - `present.md` - PRESENT-STORY-001 present reception story bundle
+- `scheduling-002-present-holding.md` - SCHEDULING-STORY-002 present holding story bundle
+- `scheduling-003-held-release.md` - SCHEDULING-STORY-003 held present release story bundle
 - `scheduling-004-elf-availability.md` - SCHEDULING-STORY-004 elf availability tracking story bundle
 - `scheduling.md` - SCHEDULING-STORY-001 elf assignment story bundle
 
@@ -50,7 +52,8 @@
 
 | ID | Status |
 |---|---|
-| PRESENT-STORY-003 | ✅ Completed (implemented and verified) |
+| SCHEDULING-STORY-002 | ✅ Completed (implemented and verified) |
+| SCHEDULING-STORY-003 | ✅ Completed (implemented and verified) |
 
 ### Completed Story Bundles
 
@@ -61,19 +64,19 @@
 | PRESENT-STORY-002 | ✅ Completed (implemented and verified) |
 | PRESENT-STORY-003 | ✅ Completed (implemented and verified) |
 | PRESENT-STORY-004 | ✅ Completed (implemented and verified) |
+| SCHEDULING-STORY-002 | ✅ Completed (implemented and verified) |
+| SCHEDULING-STORY-003 | ✅ Completed (implemented and verified) |
 | SCHEDULING-STORY-004 | ✅ Completed (implemented and verified) |
 
 ### Next Story (In Progress)
 
 | ID | Priority |
 |---|---|
-| SCHEDULING-STORY-002 | P0 |
+| LOADING-STORY-001 | P0 |
 
 ### Remaining Stories
 
 | ID | Priority |
 |---|---|
-| SCHEDULING-STORY-002 | P0 |
-| SCHEDULING-STORY-003 | P1 |
 | LOADING-STORY-001 | P0 |
 | LOADING-STORY-002 | P0 |

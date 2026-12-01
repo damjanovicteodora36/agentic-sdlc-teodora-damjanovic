@@ -2,11 +2,12 @@
 
 import threading
 
-from src.present_management import presents
+from src.present_management import cancelled_families, presents
 
 available_elves = set()
 busy_elves = {}
-_lock = threading.Lock()
+held_presents = []
+_lock = threading.RLock()
 
 
 def assign_present_to_elf(present_id: str, elf_id: str):
@@ -43,10 +44,73 @@ def get_available_elves() -> set:
         return set(available_elves)
 
 
+def hold_present(present_id: str) -> None:
+    """Hold a present when no elves are available.
+
+    Adds the present to held_presents list only if the family is not cancelled.
+    Uses thread-safe locking to ensure atomic state changes.
+
+    Note: Does not modify present status - remains "available".
+    """
+    with _lock:
+        # Get the family_id for this present
+        if present_id not in presents:
+            return
+
+        family_id = presents[present_id]["family_id"]
+
+        # Only hold if family is not cancelled
+        if family_id not in cancelled_families:
+            held_presents.append(present_id)
+
+
+def assign_held_presents() -> None:
+    """Assign held presents to available elves.
+
+    Processes held_presents in arrival order, skipping cancelled families.
+    Each available elf receives one held present until no elves or holds remain.
+    Uses thread-safe locking for atomic state transitions.
+
+    Skips held presents that no longer exist in the presents dictionary.
+    """
+    with _lock:
+        # Process held presents until no elves or no holds remain
+        while available_elves and held_presents:
+            # Get first available elf
+            elf_id = next(iter(available_elves))
+
+            # Find first held present from a non-cancelled family
+            present_id = None
+            for pid in held_presents:
+                # Skip if present no longer exists
+                if pid not in presents:
+                    continue
+                family_id = presents[pid]["family_id"]
+                if family_id not in cancelled_families:
+                    present_id = pid
+                    break
+
+            # If no valid held present found, stop
+            if present_id is None:
+                break
+
+            # Remove from held_presents
+            held_presents.remove(present_id)
+
+            # Assign present to elf
+            available_elves.discard(elf_id)
+            busy_elves[elf_id] = present_id
+
+            # Update present status
+            if present_id in presents:
+                presents[present_id]["status"] = "assigned"
+
+
 def elf_assignment_completed(elf_id: str) -> None:
     """Process elf completion of assignment.
 
     Removes elf from busy_elves and adds back to available_elves.
+    Triggers assignment of held presents to newly available elves.
     Uses thread-safe locking for state transitions.
     """
     with _lock:
@@ -56,3 +120,6 @@ def elf_assignment_completed(elf_id: str) -> None:
 
         # Add elf back to available_elves
         available_elves.add(elf_id)
+
+        # Assign held presents to newly available elves
+        assign_held_presents()
