@@ -12,7 +12,7 @@
 |---|---|---|---|---|
 | PRESENT-STORY-001 | PRESENT | P0 | Present reception | ✅ Completed and approved |
 | SCHEDULING-STORY-001 | SCHEDULING | P0 | Elf assignment | ✅ Completed and approved |
-| PRESENT-STORY-002 | PRESENT | P0 | Family grouping | Not started |
+| PRESENT-STORY-002 | PRESENT | P0 | Family grouping | ✅ Completed and approved |
 | PRESENT-STORY-003 | PRESENT | P1 | Cancel family presents | Not started |
 | PRESENT-STORY-004 | PRESENT | P0 | Get available presents | Not started |
 | SCHEDULING-STORY-002 | SCHEDULING | P0 | Present holding | Not started |
@@ -32,8 +32,9 @@
 
 ## Domain Files
 
-- `present.md` - PRESENT domain stories
-- `scheduling.md` - SCHEDULING domain stories
+- `present-002-family-grouping.md` - PRESENT-STORY-002 family grouping story bundle
+- `present.md` - PRESENT-STORY-001 present reception story bundle
+- `scheduling.md` - SCHEDULING-STORY-001 elf assignment story bundle
 
 ## Notes
 
@@ -42,11 +43,11 @@
 - Backend stories implement component interfaces as defined in architecture
 ## Story Bundle Generation
 
-### Current Story Bundle (In Progress)
+### Current Story Bundle (Completed)
 
 | ID | Status |
 |---|---|
-| (None) | - |
+| PRESENT-STORY-002 | ✅ Completed and approved |
 
 ### Completed Story Bundles
 
@@ -54,12 +55,13 @@
 |---|---|
 | PRESENT-STORY-001 | ✅ Completed and approved |
 | SCHEDULING-STORY-001 | ✅ Completed and approved |
+| PRESENT-STORY-002 | ✅ Completed and approved |
 
-### Next Story (Pareto Core)
+### Next Story (In Progress)
 
 | ID | Priority |
 |---|---|
-| (None) | - |
+| PRESENT-STORY-002 | P0 |
 
 ### Remaining Stories
 
