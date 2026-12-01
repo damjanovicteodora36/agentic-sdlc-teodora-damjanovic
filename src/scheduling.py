@@ -31,6 +31,18 @@ def assign_present_to_elf(present_id: str, elf_id: str):
         return {"elf_id": elf_id, "present_id": present_id}
 
 
+def get_available_elves() -> set:
+    """Return a set of available elf IDs.
+
+    Returns a defensive copy (snapshot) of available elves, not the internal
+    mutable set. Thread-safe: uses locking to ensure consistent read.
+
+    Used by Mrs Claus to query which elves are free for assignment.
+    """
+    with _lock:
+        return set(available_elves)
+
+
 def elf_assignment_completed(elf_id: str) -> None:
     """Process elf completion of assignment.
 

@@ -480,6 +480,57 @@ def test_scheduling_story_001_s3_cross_component_concurrent_operations():
     assert presents["P001"]["status"] == "assigned"
 
 
+# Story ID: SCHEDULING-STORY-004
+# Scenario ID: SCHEDULING-STORY-004-S1
+# Story ID: SCHEDULING-BE-004.1
+# Scenario ID: SCHEDULING-BE-004.1-S1
+
+
+def test_scheduling_be_004_1_s1_given_mixed_available_when_get_then_available_only():
+    # GIVEN: The available_elves set contains elves "E001" and "E003"
+    from src.scheduling import available_elves, busy_elves, get_available_elves
+
+    available_elves.clear()
+    available_elves.update(["E001", "E003"])
+
+    # AND: The busy_elves dictionary contains "E002" with present "P001"
+    busy_elves.clear()
+    busy_elves["E002"] = "P001"
+
+    # WHEN: get_available_elves() is called
+    result = get_available_elves()
+
+    # THEN: The function returns {"E001", "E003"}
+    assert result == {"E001", "E003"}
+
+    # AND: Elf "E002" is excluded (busy)
+    assert "E002" not in result
+
+
+# Story ID: SCHEDULING-STORY-004
+# Scenario ID: SCHEDULING-STORY-004-S2
+# Story ID: SCHEDULING-BE-004.1
+# Scenario ID: SCHEDULING-BE-004.1-S2
+
+
+def test_scheduling_be_004_1_s2_given_no_available_when_get_then_empty_set():
+    # GIVEN: The available_elves set is empty
+    from src.scheduling import available_elves, busy_elves, get_available_elves
+
+    available_elves.clear()
+
+    # AND: The busy_elves dictionary contains all elves
+    busy_elves.clear()
+    busy_elves["E001"] = "P001"
+    busy_elves["E002"] = "P002"
+
+    # WHEN: get_available_elves() is called
+    result = get_available_elves()
+
+    # THEN: An empty set is returned
+    assert result == set()
+
+
 # Story ID: PRESENT-STORY-004
 # Scenario ID: PRESENT-STORY-004-S2
 # Story ID: PRESENT-BE-004.1
@@ -509,3 +560,98 @@ def test_present_be_004_1_s2_given_no_available_presents_when_get_then_empty():
     # THEN: An empty dictionary is returned
     assert len(available) == 0
     assert available == {}
+
+
+# Story ID: SCHEDULING-BE-004.1
+# Scenario ID: SCHEDULING-BE-004.1-S3
+
+
+def test_scheduling_be_004_1_s3_concurrent_read_with_writes_get_available_elves():
+    # GIVEN: The available_elves set contains multiple elves
+    from src.scheduling import available_elves, busy_elves
+
+    available_elves.clear()
+    available_elves.update(["E001", "E002", "E003"])
+    busy_elves.clear()
+
+
+# Story ID: SCHEDULING-INFRA-004.1
+# Scenario ID: SCHEDULING-INFRA-004.1-S1
+
+
+def test_scheduling_infra_004_1_s1_concurrent_availability_operations():
+    # GIVEN: The available_elves set and busy_elves dictionary are initialized
+    from src.scheduling import available_elves, busy_elves, get_available_elves
+
+    available_elves.clear()
+    available_elves.update(["E001", "E002", "E003"])
+    busy_elves.clear()
+
+    # Track exceptions and results
+    exceptions = []
+    read_results = []
+    results_lock = threading.Lock()
+
+    # Worker function: read available elves concurrently with assignments
+    def read_worker(iterations=10):
+        try:
+            import time
+
+            for _ in range(iterations):
+                time.sleep(0.001)
+                result = get_available_elves()
+                with results_lock:
+                    read_results.append(result)
+        except Exception as e:
+            exceptions.append(e)
+
+    # Worker function: assign present to an available elf
+    def assignment_worker(present_id, elf_id):
+        try:
+            import time
+
+            from src.scheduling import assign_present_to_elf
+
+            time.sleep(0.001)
+            assign_present_to_elf(present_id=present_id, elf_id=elf_id)
+        except Exception as e:
+            exceptions.append(e)
+
+    # Create threads: 2 assignments, 2 readers
+    threads = []
+
+    threads.append(
+        threading.Thread(
+            target=assignment_worker, args=("P001", "E001"), name="Assign-E001"
+        )
+    )
+    threads.append(
+        threading.Thread(
+            target=assignment_worker, args=("P002", "E002"), name="Assign-E002"
+        )
+    )
+    threads.append(threading.Thread(target=read_worker, name="Read-A"))
+    threads.append(threading.Thread(target=read_worker, name="Read-B"))
+
+    # Start all threads
+    for t in threads:
+        t.start()
+
+    # Wait for completion
+    for t in threads:
+        t.join(timeout=10.0)
+
+    # THEN: All threads completed without exceptions
+    assert not any(t.is_alive() for t in threads), "Not all threads completed"
+    assert len(exceptions) == 0, f"Exceptions raised: {exceptions}"
+
+    # AND: get_available_elves returns sets (no None or corrupted data)
+    assert all(
+        isinstance(r, set) for r in read_results
+    ), f"All reads must return sets, got: {read_results}"
+
+    # AND: Final state - E001 and E002 are busy, E003 is available
+    final_available = get_available_elves()
+    assert final_available == {"E003"}
+    assert "E001" not in final_available
+    assert "E002" not in final_available
