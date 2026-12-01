@@ -695,6 +695,40 @@ def test_scheduling_be_002_1_s1_given_no_available_elves_when_hold_then_present_
     assert presents["P001"]["status"] == "available"
 
 
+# Regression: #14 - hold_present() must not hold the same present twice
+# Story ID: SCHEDULING-BE-002.1
+
+
+def test_scheduling_be_002_1_hold_present_does_not_duplicate():
+    # GIVEN: All elves are busy (available_elves is empty)
+    from src.scheduling import available_elves, busy_elves, held_presents
+
+    available_elves.clear()
+    busy_elves.clear()
+    held_presents.clear()
+
+    busy_elves["E001"] = "P000"
+
+    # AND: Present "P001" has status "available"
+    from src.present_management import presents, receive_present
+
+    presents.clear()
+    receive_present(present_id="P001", family_id="F001")
+    assert presents["P001"]["status"] == "available"
+
+    # WHEN: hold_present(present_id="P001") is called twice
+    from src.scheduling import hold_present
+
+    hold_present(present_id="P001")
+    hold_present(present_id="P001")
+
+    # THEN: Present "P001" is held exactly once
+    assert held_presents == ["P001"]
+
+    # AND: Present "P001" status remains "available"
+    assert presents["P001"]["status"] == "available"
+
+
 # Story ID: SCHEDULING-STORY-002
 # Scenario ID: SCHEDULING-STORY-002-S2
 # Story ID: SCHEDULING-BE-002.1
@@ -1215,3 +1249,44 @@ def cleanup_state():
     presents.clear()
     family_groups.clear()
     cancelled_families.clear()
+
+
+# Verify end-to-end: elf_assignment_completed() triggers held present assignment
+
+
+def test_scheduling_e2e_elf_completion_triggers_held_assignment():
+    # GIVEN: Present "P001" is held, elf "E001" is busy with another present
+    from src.present_management import presents, receive_present
+    from src.scheduling import available_elves, busy_elves, held_presents
+
+    held_presents.clear()
+    available_elves.clear()
+    busy_elves.clear()
+    presents.clear()
+
+    receive_present(present_id="P001", family_id="F001")
+
+    # AND: All elves are busy - none is simultaneously available and busy.
+    # E001 is the busy elf that will complete; E002 remains busy throughout.
+    busy_elves["E001"] = "P002"
+    busy_elves["E002"] = "P000"
+    assert available_elves == set()
+
+    # Hold present while no elves are available
+    from src.scheduling import hold_present
+
+    hold_present(present_id="P001")
+    assert "P001" in held_presents
+    assert available_elves == set()
+
+    # WHEN: E001 completes and triggers held present assignment
+    from src.scheduling import elf_assignment_completed
+
+    elf_assignment_completed(elf_id="E001")
+
+    # THEN: E001 is freed (removed from busy_elves) and then assigned held present
+    assert "E001" in busy_elves  # Now assigned to P001
+    assert busy_elves["E001"] == "P001"
+    assert "P001" not in held_presents  # P001 is no longer held
+    assert "P001" in presents
+    assert presents["P001"]["status"] == "assigned"

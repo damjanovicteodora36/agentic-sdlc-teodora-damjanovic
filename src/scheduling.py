@@ -47,14 +47,21 @@ def get_available_elves() -> set:
 def hold_present(present_id: str) -> None:
     """Hold a present when no elves are available.
 
-    Adds the present to held_presents list only if the family is not cancelled.
-    Uses thread-safe locking to ensure atomic state changes.
+    Adds the present to held_presents list only if:
+    - The present exists
+    - The family is not cancelled
+    - The present is not already in held_presents
 
+    Uses thread-safe locking to ensure atomic state changes.
     Note: Does not modify present status - remains "available".
     """
     with _lock:
         # Get the family_id for this present
         if present_id not in presents:
+            return
+
+        # Don't hold if already in held_presents (prevent duplicates)
+        if present_id in held_presents:
             return
 
         family_id = presents[present_id]["family_id"]
