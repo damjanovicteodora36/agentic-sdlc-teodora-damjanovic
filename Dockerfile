@@ -9,5 +9,5 @@ RUN pip install --no-cache-dir pytest pytest-bdd
 # Copy project files
 COPY . .
 
-# Run the test suite
-CMD ["python", "-m", "pytest", "tests/", "-v", "--tb=short"]
+# Run the application by default; tests use an explicit pytest command
+CMD ["python", "-m", "src"]

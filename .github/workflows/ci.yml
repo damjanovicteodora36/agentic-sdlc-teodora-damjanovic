@@ -40,5 +40,8 @@ jobs:
           load: true
           tags: app:latest
 
-      - name: Run tests in Docker container
+      - name: Run application in Docker container
         run: docker run --rm app:latest
+
+      - name: Run tests in Docker container
+        run: docker run --rm app:latest python -m pytest tests/ -v --tb=short
