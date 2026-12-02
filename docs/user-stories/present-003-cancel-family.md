@@ -178,13 +178,13 @@
 
 ## Architecture References
 
-- `architecture/02-constraints.md` — Section 2.1: Python 3.12 technology constraints
-- `architecture/02-constraints.md` — Section 2.3: architectural constraints
-- `architecture/04-solution-strategy.md` — Section 4.3: component responsibilities
-- `architecture/04-solution-strategy.md` — Section 4.4: concurrency strategy
-- `architecture/05-building-block-view.md` — Section 5.2: Present Management component
-- `architecture/06-runtime-view.md` — Section 6.4: Cancellation Handling runtime view
-- `architecture/07-deployment-view.md` — Section 7.1, 7.2: single-process execution model
+- `docs/architecture/02-constraints.md` — Section 2.1: Python 3.12 technology constraints
+- `docs/architecture/02-constraints.md` — Section 2.3: architectural constraints
+- `docs/architecture/04-solution-strategy.md` — Section 4.3: component responsibilities
+- `docs/architecture/04-solution-strategy.md` — Section 4.4: concurrency strategy
+- `docs/architecture/05-building-block-view.md` — Section 5.2: Present Management component
+- `docs/architecture/06-runtime-view.md` — Section 6.4: Cancellation Handling runtime view
+- `docs/architecture/07-deployment-view.md` — Section 7.1, 7.2: single-process execution model
 
 ## Dependencies and Unresolved Ambiguities
 

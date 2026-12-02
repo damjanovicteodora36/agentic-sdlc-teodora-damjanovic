@@ -104,9 +104,9 @@ The application-wide Docker build, local runtime, and Docker test execution requ
 
 ## Architecture References
 
-- `architecture/02-constraints.md` — Section 2.1: Python 3.12 technology constraints
-- `architecture/05-building-block-view.md` — Section 5.2: Present Management component
-- `architecture/07-deployment-view.md` — Section 7.1, 7.2: single-process execution model
+- `docs/architecture/02-constraints.md` — Section 2.1: Python 3.12 technology constraints
+- `docs/architecture/05-building-block-view.md` — Section 5.2: Present Management component
+- `docs/architecture/07-deployment-view.md` — Section 7.1, 7.2: single-process execution model
 
 ## Dependencies and Known Gaps
 

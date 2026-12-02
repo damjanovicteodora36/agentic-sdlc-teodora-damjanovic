@@ -299,10 +299,10 @@
 
 ## Architecture References
 
-- `architecture/02-constraints.md` — Section 2.1: Python 3.12 technology constraints
-- `architecture/02-constraints.md` — Section 2.3: architectural constraints
-- `architecture/04-solution-strategy.md` — Section 4.3: component responsibilities
-- `architecture/07-deployment-view.md` — Section 7.1, 7.2: single-process execution model
+- `docs/architecture/02-constraints.md` — Section 2.1: Python 3.12 technology constraints
+- `docs/architecture/02-constraints.md` — Section 2.3: architectural constraints
+- `docs/architecture/04-solution-strategy.md` — Section 4.3: component responsibilities
+- `docs/architecture/07-deployment-view.md` — Section 7.1, 7.2: single-process execution model
 - `modules/module-6-project/README.md` — Section 1 (localhost Docker deployment and INFRA regeneration) and Section 6 (`docker build` + `docker run`)
 - `modules/module-6-project/EXERCISES.md` — Part 1 Step 1 (Docker deployment INFRA) and Step 2 (`docker build && docker run`)
 
