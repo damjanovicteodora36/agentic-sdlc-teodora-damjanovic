@@ -1,11 +1,14 @@
 """Present Management component."""
 
+import json
+import logging
 import threading
 
 presents = {}
 family_groups = {}
 cancelled_families = set()
 _lock = threading.Lock()
+logger = logging.getLogger(__name__)
 
 
 def receive_present(present_id: str, family_id: str) -> None:
@@ -24,6 +27,16 @@ def receive_present(present_id: str, family_id: str) -> None:
             family_groups[family_id] = []
 
         family_groups[family_id].append(present_id)
+
+        logger.info(
+            json.dumps(
+                {
+                    "event": "present_received",
+                    "present_id": present_id,
+                    "family_id": family_id,
+                }
+            )
+        )
 
 
 def get_available_presents() -> dict:

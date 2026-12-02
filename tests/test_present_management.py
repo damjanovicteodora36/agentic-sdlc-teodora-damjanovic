@@ -1,7 +1,9 @@
-# Story ID: PRESENT-BE-001.1
-# Scenario ID: PRESENT-BE-001.1-S1
-
+import json
+import logging
+import subprocess
+import sys
 import threading
+from pathlib import Path
 
 from src.present_management import (
     family_groups,
@@ -11,7 +13,11 @@ from src.present_management import (
 )
 
 
-def test_receive_present_stores_new_present():
+# Story ID: PRESENT-STORY-001
+# Scenario ID: PRESENT-STORY-001-S1
+# Story ID: PRESENT-BE-001.1
+# Scenario ID: PRESENT-BE-001.1-S1
+def test_present_be_001_1_s1_and_story_001_s1_receive_present_stores_new_present():
     # GIVEN: An empty present inventory
     presents.clear()
     family_groups.clear()
@@ -30,12 +36,60 @@ def test_receive_present_stores_new_present():
     assert family_groups["F001"] == ["P001"]
 
 
+# Story ID: PRESENT-INFRA-001.3
+# Scenario ID: PRESENT-INFRA-001.3-S1
+def test_present_infra_001_3_s1_present_reception_writes_structured_info_log(caplog):
+    # GIVEN: An empty present inventory and INFO-level log capture
+    presents.clear()
+    family_groups.clear()
+    caplog.set_level(logging.INFO, logger="src.present_management")
+
+    # WHEN: A present is successfully received
+    receive_present(present_id="P001", family_id="F001")
+
+    # THEN: One INFO log entry records the structured reception event
+    records = [r for r in caplog.records if r.name == "src.present_management"]
+    assert len(records) == 1
+    assert records[0].levelno == logging.INFO
+    assert json.loads(records[0].getMessage()) == {
+        "event": "present_received",
+        "present_id": "P001",
+        "family_id": "F001",
+    }
+
+
+# Story ID: PRESENT-INFRA-001.1
+# Scenario ID: PRESENT-INFRA-001.1-S1
+def test_present_infra_001_1_s1_initializes_empty_state_structures():
+    # GIVEN: A fresh Python process imports the application
+    repo_root = Path(__file__).resolve().parents[1]
+    code = (
+        "from src.present_management import "
+        "presents, family_groups, cancelled_families; "
+        "assert presents == {}; "
+        "assert family_groups == {}; "
+        "assert cancelled_families == set()"
+    )
+
+    # WHEN: The Present Management component is initialized
+    result = subprocess.run(
+        [sys.executable, "-c", code],
+        cwd=repo_root,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+
+    # THEN: All in-memory structures are created empty and ready for reception
+    assert result.returncode == 0, result.stderr
+
+
+# Story ID: PRESENT-STORY-001
+# Scenario ID: PRESENT-STORY-001-S2
 # Story ID: PRESENT-STORY-002
 # Scenario ID: PRESENT-STORY-002-S1
 # Story ID: PRESENT-BE-002.1
 # Scenario ID: PRESENT-BE-002.1-S1
-
-
 def test_present_be_002_1_s1_given_existing_family_when_get_then_return_list():
     # GIVEN: The system has received presents for family F001
     presents.clear()
@@ -46,6 +100,10 @@ def test_present_be_002_1_s1_given_existing_family_when_get_then_return_list():
 
     # AND: The family_groups dictionary contains {"F001": ["P001", "P002"]}
     assert family_groups["F001"] == ["P001", "P002"]
+
+    # AND: Both presents remain "available"
+    assert presents["P001"]["status"] == "available"
+    assert presents["P002"]["status"] == "available"
 
     # WHEN: get_family_presents(family_id="F001") is called
     from src.present_management import get_family_presents
@@ -81,10 +139,10 @@ def test_present_be_002_1_s2_given_nonexistent_family_when_get_then_return_empty
     assert result == []
 
 
+# Story ID: PRESENT-STORY-001
+# Scenario ID: PRESENT-STORY-001-S3
 # Story ID: PRESENT-BE-001.2
 # Scenario ID: PRESENT-BE-001.2-S1
-
-
 def test_present_be_001_2_s1_given_concurrent_arrivals_then_both_stored():
     # GIVEN: An empty present inventory
     presents.clear()
@@ -112,10 +170,11 @@ def test_present_be_001_2_s1_given_concurrent_arrivals_then_both_stored():
         target=toy_machine_worker, args=("P002", "F002"), name="ToyMachine-B"
     )
 
+    # WHEN: Both toy machines concurrently call receive_present
     thread_a.start()
     thread_b.start()
 
-    # Assert both threads completed successfully
+    # THEN: Both threads complete successfully
     thread_a.join(timeout=5.0)
     thread_b.join(timeout=5.0)
 
@@ -152,18 +211,45 @@ def test_present_be_001_2_s1_given_concurrent_arrivals_then_both_stored():
 # Scenario ID: PRESENT-STORY-002-S3
 # Story ID: PRESENT-INFRA-002.1
 # Scenario ID: PRESENT-INFRA-002.1-S1
-
-
-def test_present_infra_002_1_s1_given_concurrent_family_then_consistent():
-    # GIVEN: The family_groups dictionary is initialized
+def test_present_story_002_s3_concurrent_same_family_grouping():
+    # GIVEN: The family_groups dictionary is initialized and empty
     presents.clear()
     family_groups.clear()
 
+    # AND: Two toy machines are ready to add presents for the same family
+    exceptions = []
+    barrier = threading.Barrier(2)
 
+    def toy_machine_worker(present_id):
+        try:
+            barrier.wait(timeout=5.0)
+            receive_present(present_id=present_id, family_id="F001")
+        except Exception as exc:
+            exceptions.append(exc)
+
+    threads = [
+        threading.Thread(target=toy_machine_worker, args=(present_id,))
+        for present_id in ("P001", "P002")
+    ]
+
+    # WHEN: Toy Machine A and Toy Machine B add presents for F001 concurrently
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(timeout=5.0)
+
+    # THEN: Both presents are stored and grouped under F001 without corruption
+    assert not any(thread.is_alive() for thread in threads)
+    assert exceptions == []
+    assert set(presents) == {"P001", "P002"}
+    assert len(family_groups["F001"]) == 2
+    assert sorted(family_groups["F001"]) == ["P001", "P002"]
+
+
+# Story ID: PRESENT-INFRA-001.2
+# Scenario ID: PRESENT-INFRA-001.2-S1
 # Story ID: PRESENT-INFRA-002.1
-# Scenario ID: PRESENT-INFRA-002.1-S1 (focused thread-safety test)
-
-
+# Scenario ID: PRESENT-INFRA-002.1-S1
 def test_present_infra_002_1_s1_concurrent_read_write_get_family_presents():
     # GIVEN: Family groups dictionary is initialized with existing data
     presents.clear()
@@ -228,11 +314,11 @@ def test_present_infra_002_1_s1_concurrent_read_write_get_family_presents():
 
     threads.extend([writer_a, writer_b, reader_a, reader_b])
 
-    # Start all threads
+    # WHEN: Writers add presents while readers query the family group
     for t in threads:
         t.start()
 
-    # Wait for completion
+    # THEN: All threads complete without exceptions
     for t in threads:
         t.join(timeout=10.0)
 
@@ -345,6 +431,48 @@ def test_present_be_003_1_s2_given_no_presents_when_cancel_then_only_family_canc
     assert len(presents) == 0
 
 
+# Story ID: PRESENT-STORY-003
+# Scenario ID: PRESENT-STORY-003-S3
+def test_present_story_003_s3_interleaved_family_arrivals_cancel_only_target():
+    # GIVEN: Interleaved arrivals for F001 and F002 are received
+    from src.present_management import (
+        cancelled_families,
+        get_available_presents,
+        presents,
+        receive_present,
+    )
+
+    presents.clear()
+    cancelled_families.clear()
+    for present_id, family_id in (
+        ("P001", "F001"),
+        ("P002", "F002"),
+        ("P003", "F001"),
+        ("P004", "F002"),
+    ):
+        receive_present(present_id=present_id, family_id=family_id)
+
+    # AND: All presents have status "available"
+    assert all(present["status"] == "available" for present in presents.values())
+
+    # WHEN: cancel_family_presents(family_id="F001") is called
+    from src.present_management import cancel_family_presents
+
+    cancel_family_presents(family_id="F001")
+
+    # THEN: Family F001 is cancelled and only its presents are marked
+    assert "F001" in cancelled_families
+    assert presents["P001"]["status"] == "cancelled"
+    assert presents["P003"]["status"] == "cancelled"
+
+    # AND: Family F002 presents remain "available"
+    assert presents["P002"]["status"] == "available"
+    assert presents["P004"]["status"] == "available"
+
+    # AND: get_available_presents() returns only the F002 presents
+    assert set(get_available_presents()) == {"P002", "P004"}
+
+
 # Story ID: PRESENT-BE-003.1
 # Scenario ID: PRESENT-BE-003.1-S3
 
@@ -424,14 +552,14 @@ def test_present_be_003_1_s4_concurrent_cancel_and_arrival():
         except Exception as e:
             exceptions.append(e)
 
-    # Create threads
+    # WHEN: Cancellation and present arrival run concurrently
     thread_a = threading.Thread(target=cancel_worker, name="Thread-A")
     thread_b = threading.Thread(target=arrival_worker, name="Thread-B")
 
     thread_a.start()
     thread_b.start()
 
-    # Wait for completion
+    # THEN: Both threads complete without exceptions
     thread_a.join(timeout=5.0)
     thread_b.join(timeout=5.0)
 
@@ -494,18 +622,17 @@ def test_present_infra_003_1_s1_concurrent_cancel_and_arrival_with_verification(
         except Exception as e:
             exceptions.append(e)
 
-    # Create threads
+    # WHEN: Cancellation and present arrival run concurrently
     thread_a = threading.Thread(target=cancel_worker, name="Cancel-F001")
     thread_b = threading.Thread(target=arrival_worker, name="Arrive-F002")
 
     thread_a.start()
     thread_b.start()
 
-    # Wait for completion
+    # THEN: Both threads complete without exceptions
     thread_a.join(timeout=5.0)
     thread_b.join(timeout=5.0)
 
-    # THEN: Both threads completed without exceptions
     assert not thread_a.is_alive(), "Cancel-F001 did not complete"
     assert not thread_b.is_alive(), "Arrive-F002 did not complete"
     assert len(exceptions) == 0, f"Exceptions raised: {exceptions}"
