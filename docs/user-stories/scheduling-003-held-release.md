@@ -171,6 +171,8 @@
 * Present assignment is atomic
 * No race condition corrupts `held_presents` or elf state
 
+**Shared Docker runtime and CI/testing infrastructure:** The Docker build, local application run, and test execution requirements defined in `PRESENT-INFRA-001.5` and `PRESENT-INFRA-001.6` apply to the entire Python modular monolith, including this component. No additional Docker service, cloud infrastructure, web API, frontend, or component-specific Docker configuration is required.
+
 ## Architecture References
 
 - `architecture/02-constraints.md` — Section 2.1: Python 3.12 technology constraints

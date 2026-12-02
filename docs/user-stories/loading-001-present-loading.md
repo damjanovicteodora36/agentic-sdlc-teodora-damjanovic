@@ -161,6 +161,8 @@
 * No loading record is lost or duplicated
 * No race condition corrupts the loaded presents state
 
+**Shared Docker runtime and CI/testing infrastructure:** The Docker build, local application run, and test execution requirements defined in `PRESENT-INFRA-001.5` and `PRESENT-INFRA-001.6` apply to the entire Python modular monolith, including this component. No additional Docker service, cloud infrastructure, web API, frontend, or component-specific Docker configuration is required.
+
 ## Existing Behavior to Reuse
 
 - **Assignment state**: `assign_present_to_elf()` in `src/scheduling.py` already moves an elf from `available_elves` to `busy_elves` and sets the present status to "assigned".

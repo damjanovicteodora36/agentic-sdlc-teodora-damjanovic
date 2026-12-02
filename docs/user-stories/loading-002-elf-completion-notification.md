@@ -134,6 +134,8 @@
 
 *(None required — the notification delegates to Delivery Scheduling's existing thread-safe completion handling. No new Sleigh Management state is defined for completion tracking; `loaded_presents` is covered by LOADING-INFRA-001.1.)*
 
+The application-wide Docker build, local runtime, and Docker test execution requirements are defined in `PRESENT-INFRA-001.5` and `PRESENT-INFRA-001.6`; no component-specific infrastructure is required.
+
 ## Existing Behavior to Reuse
 
 - **Delivery Scheduling completion handling**: `elf_assignment_completed()` in `src/scheduling.py` already removes the elf from `busy_elves`, adds it to `available_elves`, and calls `assign_held_presents()`. Sleigh Management's notification must reuse this behavior rather than reimplement it.

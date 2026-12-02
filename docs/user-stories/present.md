@@ -205,60 +205,83 @@
 * The module imports correctly without syntax errors
 * The Present Management component initializes in-memory state structures (`presents`, `family_groups`, `cancelled_families`)
 * The application starts successfully with all required components available for the delivery workflow
-* No cloud infrastructure or external services are required—Docker is used for CI/testing packaging only, without changing the approved Python 3.12 modular monolith architecture
+* No cloud infrastructure or external services are required; the application remains a single-process Python 3.12 modular monolith
+* The documented entry point is the command used by the Docker runtime scenario in PRESENT-INFRA-001.5
 
 ### PRESENT-INFRA-001.5
 
 **Parent Story ID**: PRESENT-STORY-001
 **Story Type**: Infrastructure
-**Parent Story**: AS A CI Pipeline Component I WANT the Dockerfile to build successfully SO THAT automated tests can execute in a consistent environment
+**Parent Story**: AS A Developer or CI Pipeline Component I WANT the Docker image to build and run the application locally SO THAT the kata can be executed with `docker build` and `docker run` and tested consistently
 
-### SCENARIO 1: Docker image builds with Python 3.12 and test dependencies
+### SCENARIO 1: Docker image builds with Python 3.12 application runtime
 
 **Scenario ID**: PRESENT-INFRA-001.5-S1
 
 **GIVEN**
-* The project contains a valid Dockerfile using Python 3.12-slim base image
-* The Dockerfile installs pytest and pytest-bdd directly via `pip install`
-* The source code and test files exist in the project directory
+* The project contains a valid Dockerfile using the Python 3.12-slim base image
+* The Dockerfile copies the application source and installs runtime and test dependencies
+* The documented application entry point exists
+* No Lambda, DynamoDB, cloud infrastructure, web API, frontend, or additional services are required
 
 **WHEN**
-* `docker build -t kata-tests .` is executed
+* `docker build -t kata .` is executed
 
 **THEN**
-* The Docker image builds successfully from Python 3.12-slim base
-* pytest and pytest-bdd are installed via pip in the Dockerfile
-* The image is ready for test execution
+* The Docker image builds successfully from the Python 3.12-slim base
+* The image contains the approved Python 3.12 modular monolith
+* The image is ready to run the application and to run tests through an explicit test command
+* The image does not introduce cloud infrastructure or extra services
+
+### SCENARIO 2: Docker container runs the application locally
+
+**Scenario ID**: PRESENT-INFRA-001.5-S2
+
+**GIVEN**
+* The Docker image `kata` has been built successfully
+* The application uses the documented entry point and in-memory state
+* No network service is required
+
+**WHEN**
+* `docker run --rm kata` is executed
+
+**THEN**
+* The container starts the application through the documented entry point
+* The application initializes the Present Management, Delivery Scheduling, and Sleigh Management components
+* The application executes the documented local simulation and exits with a zero exit code on success
+* "Localhost Docker deployment" means running this single application container on the developer machine; no web API, published port, frontend, cloud service, or extra container is required
 
 ### PRESENT-INFRA-001.6
 
 **Parent Story ID**: PRESENT-STORY-001
 **Story Type**: Infrastructure
-**Parent Story**: AS A CI Pipeline Component I WANT automated tests to execute inside Docker SO THAT test results are consistent across environments
+**Parent Story**: AS A CI Pipeline Component I WANT automated tests to execute inside the Docker image SO THAT test results are consistent across environments
 
 ### SCENARIO 1: Test suite runs inside Docker container
 
 **Scenario ID**: PRESENT-INFRA-001.6-S1
 
 **GIVEN**
-* The Docker image `kata-tests` has been built successfully
+* The Docker image `kata` has been built successfully
 * Test files exist in the `tests/` directory
+* The default container command runs the application
 
 **WHEN**
-* `docker run --rm kata-tests` is executed
+* `docker run --rm kata python -m pytest tests/ -v --tb=short` is executed
 
 **THEN**
 * The pytest test suite runs inside the Docker container
 * Test results are reported to stdout
 * The container exits with appropriate exit code (0 for success, non-zero for failure)
+* The explicit test command does not change the default application runtime behavior
 
 ### SCENARIO 2: Test failure propagates correctly
 
 **Scenario ID**: PRESENT-INFRA-001.6-S2
 
 **GIVEN**
-* The Docker image `kata-tests` has been built successfully
-* The pytest command runs in the Docker container
+* The Docker image `kata` has been built successfully
+* The explicit pytest command runs in the Docker container
 
 **WHEN**
 * A test fails during execution
@@ -267,12 +290,16 @@
 * The failing test is reported in the output
 * The container exits with non-zero exit code
 
+**Verification status**: `PRESENT-INFRA-001.4-S1` is verified locally: `python -m src` exits 0 and `tests/test_app.py` covers the entry point and Docker configuration. The Docker build/run and Docker test scenarios above are implemented in the `Dockerfile`, CI workflow, and pre-commit hook but are **NOT VERIFIED** in this environment: Docker commands fail with `permission denied while trying to connect to the docker API at unix:///var/run/docker.sock`.
+
 ## Architecture References
 
 - `architecture/02-constraints.md` — Section 2.1: Python 3.12 technology constraints
 - `architecture/02-constraints.md` — Section 2.3: architectural constraints
 - `architecture/04-solution-strategy.md` — Section 4.3: component responsibilities
 - `architecture/07-deployment-view.md` — Section 7.1, 7.2: single-process execution model
+- `modules/module-6-project/README.md` — Section 1 (localhost Docker deployment and INFRA regeneration) and Section 6 (`docker build` + `docker run`)
+- `modules/module-6-project/EXERCISES.md` — Part 1 Step 1 (Docker deployment INFRA) and Step 2 (`docker build && docker run`)
 
 ## Frontend (Not Applicable)
 

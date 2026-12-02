@@ -100,6 +100,8 @@
 
 *(None required — uses existing state initialized in PRESENT-STORY-001)*
 
+The application-wide Docker build, local runtime, and Docker test execution requirements are defined in `PRESENT-INFRA-001.5` and `PRESENT-INFRA-001.6`; no component-specific infrastructure is required.
+
 ## Architecture References
 
 - `architecture/02-constraints.md` — Section 2.1: Python 3.12 technology constraints

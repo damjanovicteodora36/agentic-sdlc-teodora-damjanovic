@@ -48,6 +48,8 @@
 - Frontend stories are not applicable per approved architecture (modular monolith with no graphical interface)
 - Infrastructure stories are derived from parent stories as needed
 - Backend stories implement component interfaces as defined in architecture
+- Module 6 Docker alignment: `PRESENT-INFRA-001.5-S2` is new and `PRESENT-INFRA-001.5-S1`, `PRESENT-INFRA-001.6-S1`, and `PRESENT-INFRA-001.6-S2` are revised to require a runnable application image plus an explicit Docker test command. The `python -m src` entry point is implemented and locally verified; Docker build/run and Docker test execution remain **NOT VERIFIED** because the Docker daemon is inaccessible in this environment. Parent story count remains 10 and Pareto Core remains 2/2.
+
 ## Story Bundle Generation
 
 ### Current Story Bundles (None)
