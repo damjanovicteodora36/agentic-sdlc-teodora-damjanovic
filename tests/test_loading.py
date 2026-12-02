@@ -122,6 +122,7 @@ def test_loading_be_001_1_s3_loading_does_not_release_elf():
 # Scenario ID: LOADING-INFRA-001.1-S1
 def test_loading_infra_001_1_s1_initialize_loaded_presents_state():
     # GIVEN: The application starts and in-memory state must be initialized
+    # WHEN: Sleigh Management is initialized
     importlib.reload(loading)
 
     # THEN: The loaded_presents list is created empty
@@ -162,12 +163,14 @@ def test_loading_infra_001_1_s2_thread_safe_concurrent_recording():
         threading.Thread(target=loading_worker, args=(present_id,))
         for present_id in present_ids
     ]
+
+    # WHEN: Multiple threads record loading operations concurrently
     for thread in threads:
         thread.start()
+
+    # THEN: All threads complete without exceptions
     for thread in threads:
         thread.join(timeout=10.0)
-
-    # THEN: All threads completed without exceptions
     assert not any(thread.is_alive() for thread in threads)
     assert exceptions == []
 
@@ -285,12 +288,14 @@ def test_loading_be_002_1_s3_concurrent_completion_notifications():
         threading.Thread(target=completion_worker, args=("E001",)),
         threading.Thread(target=completion_worker, args=("E002",)),
     ]
+
+    # WHEN: Completion notifications for E001 and E002 run concurrently
     for thread in threads:
         thread.start()
+
+    # THEN: Both notifications complete without exceptions
     for thread in threads:
         thread.join(timeout=10.0)
-
-    # THEN: Both notifications completed without exceptions
     assert not any(thread.is_alive() for thread in threads)
     assert exceptions == []
 
@@ -304,9 +309,11 @@ def test_loading_be_002_1_s3_concurrent_completion_notifications():
     assert present_management.presents["P002"]["status"] == "assigned"
 
 
+# Story ID: LOADING-STORY-002
+# Scenario ID: LOADING-STORY-002-S1
 # Integration: Sleigh completion notification must reuse Delivery Scheduling's
 # existing held-present release logic rather than reimplementing it.
-def test_loading_completion_notification_triggers_existing_held_release():
+def test_loading_story_002_s1_completion_notification_triggers_held_release():
     # GIVEN: P001 is held while E001 is busy with P002 and E002 is busy
     _add_present("P000", "F000", "assigned")
     _add_present("P001", "F001", "available")

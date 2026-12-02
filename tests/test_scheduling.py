@@ -1,6 +1,3 @@
-# Story ID: SCHEDULING-BE-001.1
-# Scenario ID: SCHEDULING-BE-001.1-S1
-
 import threading
 
 import pytest
@@ -19,6 +16,10 @@ from src.scheduling import (
 )
 
 
+# Story ID: SCHEDULING-STORY-001
+# Scenario ID: SCHEDULING-STORY-001-S1
+# Story ID: SCHEDULING-BE-001.1
+# Scenario ID: SCHEDULING-BE-001.1-S1
 def test_scheduling_be_001_1_s1_assign_available_present():
     # GIVEN: The available_elves set contains elf "E001"
     available_elves.clear()
@@ -104,13 +105,14 @@ def test_scheduling_be_001_2_s1_atomic_elf_assignment():
         target=assignment_worker, args=("P002", "E001"), name="Thread-B"
     )
 
+    # WHEN: Both threads concurrently request the same elf E001
     thread_a.start()
     thread_b.start()
 
+    # THEN: Both threads complete without exceptions
     thread_a.join(timeout=5.0)
     thread_b.join(timeout=5.0)
 
-    # AND: Both threads completed without exceptions
     assert not thread_a.is_alive(), "Thread-A did not complete"
     assert not thread_b.is_alive(), "Thread-B did not complete"
     assert len(exceptions) == 0, f"Unexpected exceptions: {exceptions}"
@@ -150,10 +152,13 @@ def test_scheduling_be_001_2_s1_atomic_elf_assignment():
     assert successful_assignments[0]["present_id"] == assigned_present
 
 
+# Story ID: PRESENT-STORY-004
+# Scenario ID: PRESENT-STORY-004-S1
+# Story ID: PRESENT-BE-004.1
+# Scenario ID: PRESENT-BE-004.1-S1
+# Scenario ID: PRESENT-BE-004.1-S3
 # Story ID: SCHEDULING-INFRA-001.2
 # Scenario ID: SCHEDULING-INFRA-001.2-S1
-
-
 def test_scheduling_infra_001_2_s1_query_available_presents():
     # GIVEN: Present Management maintains presents dictionary with available
     # and assigned presents
@@ -338,18 +343,19 @@ def test_scheduling_infra_001_1_s1_concurrent_assignments():
         target=assignment_worker, args=("P002", "E002"), name="Thread-B"
     )
 
+    # WHEN: Both threads concurrently assign different elves
     thread_a.start()
     thread_b.start()
 
+    # THEN: Both threads complete without exceptions
     thread_a.join(timeout=5.0)
     thread_b.join(timeout=5.0)
 
-    # AND: Both threads completed without exceptions
     assert not thread_a.is_alive(), "Thread-A did not complete"
     assert not thread_b.is_alive(), "Thread-B did not complete"
     assert len(exceptions) == 0, f"Unexpected exceptions: {exceptions}"
 
-    # THEN: Both assignments are non-None and match exact expected mappings
+    # AND: Both assignments are non-None and match exact expected mappings
     assert (
         len(assignments) == 2
     ), f"Expected 2 successful assignments, got {len(assignments)}: {assignments}"
@@ -566,21 +572,98 @@ def test_present_be_004_1_s2_given_no_available_presents_when_get_then_empty():
 
 # Story ID: SCHEDULING-BE-004.1
 # Scenario ID: SCHEDULING-BE-004.1-S3
-
-
 def test_scheduling_be_004_1_s3_concurrent_read_with_writes_get_available_elves():
     # GIVEN: The available_elves set contains multiple elves
-    from src.scheduling import available_elves, busy_elves
+    from src.scheduling import (
+        assign_present_to_elf,
+        available_elves,
+        busy_elves,
+        get_available_elves,
+    )
 
     available_elves.clear()
     available_elves.update(["E001", "E002", "E003"])
     busy_elves.clear()
 
+    exceptions = []
+    read_results = []
+    results_lock = threading.Lock()
+
+    # Worker function: read available elves concurrently with assignments
+    def read_worker():
+        try:
+            for _ in range(10):
+                result = get_available_elves()
+                with results_lock:
+                    read_results.append(result)
+        except Exception as exc:
+            exceptions.append(exc)
+
+    # Worker function: assign an available elf
+    def assignment_worker(present_id, elf_id):
+        try:
+            assign_present_to_elf(present_id=present_id, elf_id=elf_id)
+        except Exception as exc:
+            exceptions.append(exc)
+
+    threads = [
+        threading.Thread(target=read_worker),
+        threading.Thread(target=assignment_worker, args=("P001", "E001")),
+        threading.Thread(target=assignment_worker, args=("P002", "E002")),
+    ]
+
+    # WHEN: Thread A reads while threads B and C assign elves
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(timeout=10.0)
+
+    # THEN: All reads return consistent snapshots without corruption
+    assert not any(thread.is_alive() for thread in threads)
+    assert exceptions == []
+    assert read_results
+    assert all(isinstance(result, set) for result in read_results)
+    assert all(result <= {"E001", "E002", "E003"} for result in read_results)
+
+    # AND: The final view excludes the two elves that were assigned
+    assert get_available_elves() == {"E003"}
+
+
+# Story ID: SCHEDULING-BE-004.1
+# Scenario ID: SCHEDULING-BE-004.1-S4
+def test_scheduling_be_004_1_s4_available_elves_after_completion():
+    # GIVEN: Elf "E001" is busy with present "P001"
+    from src.present_management import presents
+    from src.scheduling import (
+        available_elves,
+        busy_elves,
+        elf_assignment_completed,
+        get_available_elves,
+    )
+
+    available_elves.clear()
+    busy_elves.clear()
+    presents.clear()
+    presents["P001"] = {
+        "present_id": "P001",
+        "family_id": "F001",
+        "status": "assigned",
+    }
+    busy_elves["E001"] = "P001"
+
+    # WHEN: elf_assignment_completed(elf_id="E001") is called
+    elf_assignment_completed(elf_id="E001")
+
+    # THEN: The query returns a set containing "E001"
+    result = get_available_elves()
+    assert "E001" in result
+
+    # AND: Elf "E001" has been moved from busy to available
+    assert "E001" not in busy_elves
+
 
 # Story ID: SCHEDULING-INFRA-004.1
 # Scenario ID: SCHEDULING-INFRA-004.1-S1
-
-
 def test_scheduling_infra_004_1_s1_concurrent_availability_operations():
     # GIVEN: The available_elves set and busy_elves dictionary are initialized
     from src.scheduling import available_elves, busy_elves, get_available_elves
@@ -635,15 +718,14 @@ def test_scheduling_infra_004_1_s1_concurrent_availability_operations():
     threads.append(threading.Thread(target=read_worker, name="Read-A"))
     threads.append(threading.Thread(target=read_worker, name="Read-B"))
 
-    # Start all threads
+    # WHEN: Readers query availability while assignments mutate elf state
     for t in threads:
         t.start()
 
-    # Wait for completion
+    # THEN: All threads completed without exceptions
     for t in threads:
         t.join(timeout=10.0)
 
-    # THEN: All threads completed without exceptions
     assert not any(t.is_alive() for t in threads), "Not all threads completed"
     assert len(exceptions) == 0, f"Exceptions raised: {exceptions}"
 
@@ -697,9 +779,8 @@ def test_scheduling_be_002_1_s1_given_no_available_elves_when_hold_then_present_
 
 # Regression: #14 - hold_present() must not hold the same present twice
 # Story ID: SCHEDULING-BE-002.1
-
-
-def test_scheduling_be_002_1_hold_present_does_not_duplicate():
+# Scenario ID: SCHEDULING-BE-002.1-S1
+def test_scheduling_be_002_1_s1_hold_present_does_not_duplicate():
     # GIVEN: All elves are busy (available_elves is empty)
     from src.scheduling import available_elves, busy_elves, held_presents
 
@@ -758,6 +839,7 @@ def test_scheduling_be_002_1_s2_multiple_presents_held_in_arrival_order():
     hold_present(present_id="P001")
     hold_present(present_id="P002")
 
+    # WHEN: Delivery Scheduling queries held_presents
     # THEN: held_presents contains both presents in arrival order
     # "P001" is first, "P002" is second
     assert len(held_presents) == 2
@@ -765,10 +847,10 @@ def test_scheduling_be_002_1_s2_multiple_presents_held_in_arrival_order():
     assert held_presents[1] == "P002"
 
 
+# Story ID: SCHEDULING-STORY-002
+# Scenario ID: SCHEDULING-STORY-002-S3
 # Story ID: SCHEDULING-BE-002.1
 # Scenario ID: SCHEDULING-BE-002.1-S3
-
-
 def test_scheduling_be_002_1_s3_cancelled_family_presents_not_held():
     # GIVEN: Family "F001" is in cancelled_families set
     from src.present_management import cancelled_families
@@ -809,12 +891,6 @@ def test_scheduling_be_002_1_s3_cancelled_family_presents_not_held():
 
 # Story ID: SCHEDULING-BE-002.1
 # Scenario ID: SCHEDULING-BE-002.1-S4
-
-
-# Story ID: SCHEDULING-BE-002.1
-# Scenario ID: SCHEDULING-BE-002.1-S4
-
-
 def test_scheduling_be_002_1_s4_concurrent_hold_and_arrival():
     # GIVEN: The held_presents list is initialized
     from src.scheduling import available_elves, busy_elves, held_presents
@@ -850,18 +926,16 @@ def test_scheduling_be_002_1_s4_concurrent_hold_and_arrival():
         except Exception as e:
             exceptions.append(e)
 
-    # Create threads
+    # WHEN: Holding and present arrival run concurrently
     thread_a = threading.Thread(target=hold_worker, name="Hold-P001")
     thread_b = threading.Thread(target=arrival_worker, name="Arrive-P002")
 
     thread_a.start()
     thread_b.start()
 
-    # Wait for completion
+    # THEN: Both threads complete without exceptions
     thread_a.join(timeout=5.0)
     thread_b.join(timeout=5.0)
-
-    # THEN: Both threads completed without exceptions
     assert not thread_a.is_alive(), "Hold-P001 did not complete"
     assert not thread_b.is_alive(), "Arrive-P002 did not complete"
     assert len(exceptions) == 0, f"Exceptions raised: {exceptions}"
@@ -915,18 +989,16 @@ def test_scheduling_infra_002_1_s1_concurrent_hold_and_arrival_verification():
         except Exception as e:
             exceptions.append(e)
 
-    # Create threads
+    # WHEN: Holding and present arrival run concurrently
     thread_a = threading.Thread(target=hold_worker, name="Hold-P001")
     thread_b = threading.Thread(target=arrival_worker, name="Arrive-P002")
 
     thread_a.start()
     thread_b.start()
 
-    # Wait for completion
+    # THEN: Both threads complete without exceptions
     thread_a.join(timeout=5.0)
     thread_b.join(timeout=5.0)
-
-    # THEN: Both threads completed without exceptions
     assert not thread_a.is_alive(), "Hold-P001 did not complete"
     assert not thread_b.is_alive(), "Arrive-P002 did not complete"
     assert len(exceptions) == 0, f"Exceptions raised: {exceptions}"
@@ -1037,10 +1109,10 @@ def test_scheduling_be_003_1_s2_cancelled_family_presents_not_released():
     assert "P001" in held_presents
 
 
+# Story ID: SCHEDULING-STORY-003
+# Scenario ID: SCHEDULING-STORY-003-S3
 # Story ID: SCHEDULING-BE-003.1
 # Scenario ID: SCHEDULING-BE-003.1-S3
-
-
 def test_scheduling_be_003_1_s3_sequential_release_as_elves_become_available():
     # GIVEN: Present "P001" and "P002" are in held_presents
     from src.scheduling import held_presents
@@ -1147,18 +1219,16 @@ def test_scheduling_be_003_1_s4_concurrent_release_and_operations():
         except Exception as e:
             exceptions.append(e)
 
-    # Create threads
+    # WHEN: Release and holding operations run concurrently
     thread_a = threading.Thread(target=assign_held_worker, name="Assign-Held")
     thread_b = threading.Thread(target=hold_worker, name="Hold-P003")
 
     thread_a.start()
     thread_b.start()
 
-    # Wait for completion
+    # THEN: Both threads complete without exceptions
     thread_a.join(timeout=5.0)
     thread_b.join(timeout=5.0)
-
-    # THEN: Both threads completed without exceptions
     assert not thread_a.is_alive(), "Assign-Held did not complete"
     assert not thread_b.is_alive(), "Hold-P003 did not complete"
     assert len(exceptions) == 0, f"Exceptions raised: {exceptions}"
@@ -1214,18 +1284,16 @@ def test_scheduling_infra_003_1_s1_concurrent_release_and_operations_verificatio
         except Exception as e:
             exceptions.append(e)
 
-    # Create threads
+    # WHEN: Release and holding operations run concurrently
     thread_a = threading.Thread(target=assign_held_worker, name="Assign-Held")
     thread_b = threading.Thread(target=hold_worker, name="Hold-P003")
 
     thread_a.start()
     thread_b.start()
 
-    # Wait for completion
+    # THEN: Both threads complete without exceptions
     thread_a.join(timeout=5.0)
     thread_b.join(timeout=5.0)
-
-    # THEN: Both threads completed without exceptions
     assert not thread_a.is_alive(), "Assign-Held did not complete"
     assert not thread_b.is_alive(), "Hold-P003 did not complete"
     assert len(exceptions) == 0, f"Exceptions raised: {exceptions}"
@@ -1251,10 +1319,10 @@ def cleanup_state():
     cancelled_families.clear()
 
 
+# Story ID: SCHEDULING-STORY-003
+# Scenario ID: SCHEDULING-STORY-003-S1
 # Verify end-to-end: elf_assignment_completed() triggers held present assignment
-
-
-def test_scheduling_e2e_elf_completion_triggers_held_assignment():
+def test_scheduling_story_003_s1_e2e_elf_completion_triggers_held_assignment():
     # GIVEN: Present "P001" is held, elf "E001" is busy with another present
     from src.present_management import presents, receive_present
     from src.scheduling import available_elves, busy_elves, held_presents

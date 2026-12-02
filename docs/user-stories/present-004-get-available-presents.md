@@ -116,5 +116,6 @@ The application-wide Docker build, local runtime, and Docker test execution requ
 - Architecture requirement: QS-04 (Quality Scenario 4) — Cancelled presents excluded from assignment
 
 **Existing Test Coverage:**
-- `tests/test_scheduling.py::test_scheduling_infra_001_2_s1_query_available_presents` already covers scenarios 1 and 2
-- **Gap**: No test verifies cancellation exclusion (requires PRESENT-STORY-003 first)
+- `tests/test_scheduling.py::test_scheduling_infra_001_2_s1_query_available_presents` covers available-only filtering and unchanged inventory (PRESENT-BE-004.1-S1/S3)
+- `tests/test_scheduling.py::test_present_be_004_1_s2_given_no_available_presents_when_get_then_empty` covers the empty result (PRESENT-BE-004.1-S2)
+- `tests/test_present_management.py::test_present_be_003_1_s3_cancelled_excluded_from_available_presents` covers cancellation exclusion
