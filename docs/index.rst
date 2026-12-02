@@ -9,6 +9,7 @@ arc42 architecture and all user-story bundles.
    :caption: Overview:
 
    README
+   DEMO
 
 .. toctree::
    :maxdepth: 2

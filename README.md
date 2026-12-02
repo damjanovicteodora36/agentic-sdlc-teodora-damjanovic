@@ -206,6 +206,28 @@ This project was developed as part of the Agentic SDLC Software Factory
 course. The arc42 chapter structure and user-story bundle format follow the
 course materials.
 
+
+## Interactive Demonstration
+
+In addition to the original application, an optional terminal
+demo demonstrates five scenarios using the existing components.
+
+Run the interactive menu:
+
+    python -m demo
+
+Run all five scenarios automatically:
+
+    python -m demo --scenario all
+
+Run the demo using Docker:
+
+    docker build -t kata .
+    docker run --rm -it kata python -m demo
+    docker run --rm kata python -m demo --scenario all
+
+See docs/DEMO.md for detailed scenario explanations.
+
 ## License
 
 The original source code, tests, and documentation authored for this project

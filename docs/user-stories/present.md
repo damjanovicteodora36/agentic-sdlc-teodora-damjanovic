@@ -294,8 +294,8 @@
 
 - `PRESENT-INFRA-001.5-S1` — **VERIFIED** by user-run `docker build -t kata .` succeeding with the Docker daemon accessible.
 - `PRESENT-INFRA-001.5-S2` — **VERIFIED** by user-run `docker run --rm kata`; the full present receive → elf assignment → loading → completion simulation completed successfully.
-- `PRESENT-INFRA-001.6-S1` — **VERIFIED** by user-run `docker run --rm kata python -m pytest tests/ -v --tb=short`; all 49 tests passed on Python 3.12.16.
-- `PRESENT-INFRA-001.6-S2` — **NOT VERIFIED**: no failing test was run in Docker and a nonzero exit code was not observed. The agent-side Docker rerun was blocked by `permission denied while trying to connect to the docker API at unix:///var/run/docker.sock`; the successful commands above are user-supplied terminal evidence, not agent-side reruns.
+- `PRESENT-INFRA-001.6-S1` — **VERIFIED**: user-run Docker pytest completed successfully with 53/53 tests passing on Python 3.12.16.
+- `PRESENT-INFRA-001.6-S2` — **VERIFIED**: a temporary intentionally failing pytest test was executed inside Docker. Pytest reported 1 failed and Docker returned exit code 1. No project tests were modified.
 
 ## Architecture References
 
