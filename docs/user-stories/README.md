@@ -18,8 +18,8 @@
 | SCHEDULING-STORY-002 | SCHEDULING | P0 | Present holding | ✅ Completed (implemented and verified) |
 | SCHEDULING-STORY-003 | SCHEDULING | P1 | Held present release | ✅ Completed (implemented and verified) |
 | SCHEDULING-STORY-004 | SCHEDULING | P0 | Elf availability tracking | ✅ Completed (implemented and verified) |
-| LOADING-STORY-001 | LOADING | P0 | Present loading | Not started |
-| LOADING-STORY-002 | LOADING | P0 | Elf completion notification | Not started |
+| LOADING-STORY-001 | LOADING | P0 | Present loading | ✅ Completed (implemented and verified) |
+| LOADING-STORY-002 | LOADING | P0 | Elf completion notification | ✅ Completed (implemented and verified) |
 
 ## Pareto Progress
 
@@ -32,6 +32,8 @@
 
 ## Domain Files
 
+- `loading-001-present-loading.md` - LOADING-STORY-001 present loading story bundle
+- `loading-002-elf-completion-notification.md` - LOADING-STORY-002 elf completion notification story bundle
 - `present-002-family-grouping.md` - PRESENT-STORY-002 family grouping story bundle
 - `present-003-cancel-family.md` - PRESENT-STORY-003 cancel family presents story bundle
 - `present-004-get-available-presents.md` - PRESENT-STORY-004 get available presents story bundle
@@ -48,12 +50,9 @@
 - Backend stories implement component interfaces as defined in architecture
 ## Story Bundle Generation
 
-### Current Story Bundle (Completed)
+### Current Story Bundles (None)
 
-| ID | Status |
-|---|---|
-| SCHEDULING-STORY-002 | ✅ Completed (implemented and verified) |
-| SCHEDULING-STORY-003 | ✅ Completed (implemented and verified) |
+*(None — all 10 parent stories are completed.)*
 
 ### Completed Story Bundles
 
@@ -67,16 +66,9 @@
 | SCHEDULING-STORY-002 | ✅ Completed (implemented and verified) |
 | SCHEDULING-STORY-003 | ✅ Completed (implemented and verified) |
 | SCHEDULING-STORY-004 | ✅ Completed (implemented and verified) |
-
-### Next Story (In Progress)
-
-| ID | Priority |
-|---|---|
-| LOADING-STORY-001 | P0 |
+| LOADING-STORY-001 | ✅ Completed (implemented and verified) |
+| LOADING-STORY-002 | ✅ Completed (implemented and verified) |
 
 ### Remaining Stories
 
-| ID | Priority |
-|---|---|
-| LOADING-STORY-001 | P0 |
-| LOADING-STORY-002 | P0 |
+*(None — all 10 parent stories are completed.)*
