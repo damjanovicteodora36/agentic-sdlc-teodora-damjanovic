@@ -290,7 +290,12 @@
 * The failing test is reported in the output
 * The container exits with non-zero exit code
 
-**Verification status**: `PRESENT-INFRA-001.4-S1` is verified locally: `python -m src` exits 0 and `tests/test_app.py` covers the entry point and Docker configuration. The Docker build/run and Docker test scenarios above are implemented in the `Dockerfile`, CI workflow, and pre-commit hook but are **NOT VERIFIED** in this environment: Docker commands fail with `permission denied while trying to connect to the docker API at unix:///var/run/docker.sock`.
+**Verification status (2026-12-02):** `PRESENT-INFRA-001.4-S1` remains verified locally: `python -m src` exits 0 and `tests/test_app.py` covers the entry point and Docker configuration.
+
+- `PRESENT-INFRA-001.5-S1` — **VERIFIED** by user-run `docker build -t kata .` succeeding with the Docker daemon accessible.
+- `PRESENT-INFRA-001.5-S2` — **VERIFIED** by user-run `docker run --rm kata`; the full present receive → elf assignment → loading → completion simulation completed successfully.
+- `PRESENT-INFRA-001.6-S1` — **VERIFIED** by user-run `docker run --rm kata python -m pytest tests/ -v --tb=short`; all 49 tests passed on Python 3.12.16.
+- `PRESENT-INFRA-001.6-S2` — **NOT VERIFIED**: no failing test was run in Docker and a nonzero exit code was not observed. The agent-side Docker rerun was blocked by `permission denied while trying to connect to the docker API at unix:///var/run/docker.sock`; the successful commands above are user-supplied terminal evidence, not agent-side reruns.
 
 ## Architecture References
 

@@ -48,7 +48,7 @@
 - Frontend stories are not applicable per approved architecture (modular monolith with no graphical interface)
 - Infrastructure stories are derived from parent stories as needed
 - Backend stories implement component interfaces as defined in architecture
-- Module 6 Docker alignment: `PRESENT-INFRA-001.5-S2` is new and `PRESENT-INFRA-001.5-S1`, `PRESENT-INFRA-001.6-S1`, and `PRESENT-INFRA-001.6-S2` are revised to require a runnable application image plus an explicit Docker test command. The `python -m src` entry point is implemented and locally verified; Docker build/run and Docker test execution remain **NOT VERIFIED** because the Docker daemon is inaccessible in this environment. Parent story count remains 10 and Pareto Core remains 2/2.
+- Module 6 Docker alignment: `PRESENT-INFRA-001.5-S2` is new and `PRESENT-INFRA-001.5-S1`, `PRESENT-INFRA-001.6-S1`, and `PRESENT-INFRA-001.6-S2` are revised to require a runnable application image plus an explicit Docker test command. User-run Docker verification on 2026-12-02 confirmed `PRESENT-INFRA-001.5-S1` (`docker build -t kata .`), `PRESENT-INFRA-001.5-S2` (`docker run --rm kata`), and `PRESENT-INFRA-001.6-S1` (`docker run --rm kata python -m pytest tests/ -v --tb=short`, 49/49 passed). `PRESENT-INFRA-001.6-S2` remains **NOT VERIFIED** because no failing test was run in Docker. The agent-side Docker rerun was blocked by `permission denied while trying to connect to the docker API at unix:///var/run/docker.sock`. Parent story count remains 10 and Pareto Core remains 2/2.
 
 ## Story Bundle Generation
 
