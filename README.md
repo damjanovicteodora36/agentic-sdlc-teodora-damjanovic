@@ -205,3 +205,19 @@ python -m pytest tests/ -v
 This project was developed as part of the Agentic SDLC Software Factory
 course. The arc42 chapter structure and user-story bundle format follow the
 course materials.
+
+## License
+
+The original source code, tests, and documentation authored for this project
+are licensed under the [MIT License](LICENSE).
+
+This project was developed for the Agentic SDLC Software Factory course. The
+upstream course materials are licensed separately under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) by Momcilo Krunic
+(LabSoft AI), as stated in the course repository
+(`https://github.com/LabSoft-AI/Agentic-SDLC-Software-Factory-2026-11-16`).
+The MIT License applies to this project's original work only and does not
+relicense, replace, or override the upstream course materials or their
+attribution requirement. Course-provided and course-derived templates,
+including agent configuration guidance, remain subject to CC BY 4.0; those
+agent configurations were adapted for this kata.
