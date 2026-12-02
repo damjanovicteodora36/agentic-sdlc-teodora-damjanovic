@@ -146,16 +146,14 @@ The generated site entry point is `docs/_build/html/index.html`. Sphinx
 configuration, navigation, and dependencies are defined in `docs/conf.py`,
 `docs/index.rst`, and `docs/requirements.txt`.
 
-### Future GitHub Pages URL
+### GitHub Pages Documentation
 
-```text
+The Sphinx documentation is published and available at:
+
 https://damjanovicteodora36.github.io/agentic-sdlc-teodora-damjanovic/
-```
 
-This is a future publication URL only. It is **not verified or live**, and no
-remote GitHub Pages deployment has been confirmed. A deployment workflow
-definition exists at `.github/workflows/docs-deploy.yml`; it has not been
-claimed as executed or successful for the unpushed Module 6 commits.
+The documentation is automatically built and deployed through
+GitHub Actions using `.github/workflows/docs-deploy.yml`.
 
 ## Repository Structure
 
