@@ -28,7 +28,7 @@ if ! docker build -t kata-tests-precommit . -q > /dev/null 2>&1; then
     exit 1
 fi
 
-if ! docker run --rm kata-tests-precommit; then
+if ! docker run --rm kata-tests-precommit python -m pytest tests/ -v --tb=short; then
     echo "ERROR: Tests failed inside Docker."
     exit 1
 fi

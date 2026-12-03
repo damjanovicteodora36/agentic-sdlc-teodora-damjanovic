@@ -195,7 +195,7 @@
 * Elf "E001" is added to `available_elves`
 * The completion is processed for next assignment cycle
 
-**Shared Docker CI/testing infrastructure:** The Docker build and test execution requirements defined in PRESENT-INFRA-001.5 and PRESENT-INFRA-001.6 apply to the entire Python modular monolith, including the SCHEDULING component. Both domains share the Dockerfile and CI pipeline introduced in Module 4. No additional Docker service or separate SCHEDULING Docker configuration is required.
+**Shared Docker runtime and CI/testing infrastructure:** The Docker build, local application run, and test execution requirements defined in PRESENT-INFRA-001.5 and PRESENT-INFRA-001.6 apply to the entire Python modular monolith, including the SCHEDULING component. The same Dockerfile packages the application and supports an explicit pytest command for CI. No additional Docker service, cloud infrastructure, web API, frontend, or separate SCHEDULING Docker configuration is required.
 
 ## Frontend (Not Applicable)
 
